@@ -1,64 +1,40 @@
 #!/bin/bash
 
-#=================================================
-# GENERIC START
-#=================================================
-# IMPORT GENERIC HELPERS
-#=================================================
-
 source _common.sh
 source /usr/share/yunohost/helpers
 
 #=================================================
-# LOAD SETTINGS
+# REMOVE SYSTEM CONFIGURATIONS
 #=================================================
+ynh_script_progression "Removing system configurations related to $app..."
 
-app=$YNH_APP_INSTANCE_NAME
-export final_path="/opt/yunohost/${app}"
+# Systemd services and timers
+for suffix in "${systemd_services_suffixes[@]}"; do
+    yunohost service remove "$app$suffix"
+    ynh_systemctl --service="$app$suffix.timer" --action="stop"
+    ynh_systemctl --service="$app$suffix.timer" --action="disable"
+    ynh_config_remove_systemd "$app$suffix"
+    ynh_safe_rm "/etc/systemd/system/$app$suffix.timer"
+done
 
-#=================================================
-# REMOVE DEPENDENCIES
-#=================================================
-ynh_script_progression --message="Removing dependencies" --weight=4
-ynh_remove_app_dependencies
+ynh_config_remove_logrotate
 
-#=================================================
-# REMOVE FILES
-#=================================================
-ynh_script_progression --message="Removing files" --weight=2
-systemctl stop ${app}.timer
-systemctl --quiet disable ${app}.timer
-ynh_remove_systemd_config --service=${app}
-ynh_remove_systemd_config --service=${app}_check
-ynh_remove_systemd_config --service=${app}_check_read_data
-ynh_secure_remove "/etc/systemd/system/${app}.timer"
-ynh_secure_remove "/etc/systemd/system/${app}_check.timer"
-ynh_secure_remove "/etc/systemd/system/${app}_check_read_data.timer"
-ynh_secure_remove "/usr/local/bin/backup-with-${app}"
-ynh_secure_remove "/etc/yunohost/hooks.d/backup_method/05-${app}_app"
-ynh_secure_remove "${final_path}/check_method_${app}"
-ynh_secure_remove "${final_path}/check-${app}"
-ynh_secure_remove "${final_path}/restic_log_${app}"
-ynh_secure_remove "${final_path}/restic_check_log_${app}"
-ynh_secure_remove "${final_path}"
+# Remove sudoers
+ynh_safe_rm "/etc/sudoers.d/$app"
 
-#=================================================
-# REMOVE LOGROTATE CONFIG
-#=================================================
-ynh_script_progression --message="Removing logrotate config"
-ynh_remove_logrotate
+ynh_safe_rm "/etc/yunohost/hooks.d/backup_method/05-${app}_app"
 
 #=================================================
 # REMOVE SSH CONFIG
 #=================================================
-ynh_script_progression --message="Removing ssh config"
-ssh_dir="/root/.ssh"
-sed -e "/begin ${app}/,/end ${app}/{/.*/d}" ${ssh_dir}/config -i || true
+ynh_script_progression "Removing ssh config"
+
+if [ -f "/root/.ssh/config" ]; then
+    sed -e "/begin ${app}/,/end ${app}/{/.*/d}" /root/.ssh/config -i || true
+fi
 
 #=================================================
-# REMOVE USER
+# END OF SCRIPT
 #=================================================
-ynh_script_progression --message="Removing sudoers rights for user ${app}"
-rm /etc/sudoers.d/${app}
-ynh_script_progression --message="Removing ${app} user" --last
-userdel ${app}
+
+ynh_script_progression "Removal of $app completed"

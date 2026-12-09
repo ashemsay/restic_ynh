@@ -1,0 +1,109 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/master/schemas/manifest.v2.schema.json
+
+packaging_format = 2
+
+id = "restic"
+name = "Restic"
+description.en = "Regularly create encrypted backups sent to another server using Restic"
+description.fr = "Créez régulièrement des sauvegardes chiffrées envoyées sur un autre serveur avec Restic"
+
+version = "0.20.0~ynh3"
+
+maintainers = ["Gildas-GH"]
+
+[upstream]
+license = "BSD-2-Clause"
+website = "https://restic.net"
+admindoc = "https://restic.readthedocs.io/en/latest/"
+code = "https://github.com/restic/restic"
+
+[integration]
+yunohost = ">= 12.1.17"
+helpers_version = "2.1"
+architectures = "all"
+multi_instance = true
+
+ldap = "not_relevant"
+sso = "not_relevant"
+
+disk = "50M"
+ram.build = "50M"
+ram.runtime = "50M"
+
+[install]
+    [install.repository]
+    ask.en = "In which location do you want to backup your files?"
+    ask.fr = "Dans quel endroit souhaitez-vous sauvegarder vos fichiers ?"
+    help.fr = "Spécifiez un serveur SFTP (`sftp://user@host:port//srv/restic-repo`) ou tout autre format de `--repo` supporté par Restic (voir https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html, vous devrez ajouter des variables d'environnement manuellement)"
+    help.en = "Specify a SFTP server (`sftp://user@host:port//srv/restic-repo`) or any other repository format supported by Restic (see https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html, you'll need to add environment variables manually)"
+    type = "string"
+    example = "sftp://john@serverb.tld:22//backups"
+
+    [install.passphrase]
+    ask.en = "Provide a strong passphrase to encrypt your backups."
+    ask.fr = "Indiquez une phrase de passe forte pour chiffrer vos sauvegardes."
+    help.en = "Keep it safe! There will be **no way** to restore your backup if you lose it. Do not communicate it to the remote host server holder, or anyone else."
+    help.fr = "Gardez-la précieusement ! Il sera impossible de restaurer vos sauvegardes sans celle-ci. Ne donnez pas cette clé à la personne qui gère le serveur distant - où à n'importe qui d'ailleurs."
+    type = "password"
+
+    [install.conf]
+    ask.en = "Should Restic backup your YunoHost configuration?"
+    ask.fr = "Restic doit-il sauvegarder la configuration système YunoHost ?"
+    type = "boolean"
+    default = true
+
+    [install.data]
+    ask.en = "Should Restic backup emails and user home directories?"
+    ask.fr = "Restic doit-il sauvegarder les e-mails et les répertoires (home) des utilisateurs ?"
+    type = "boolean"
+    default = true
+
+    [install.custom]
+    ask.en = "Should Restic backup with your customized hooks?"
+    ask.fr = "Restic doit-il exécuter vos hooks de sauvegarde personnalisés ?"
+    help.en = "See [Include or exclude files](https://doc.yunohost.org/en/admin/backups/include_exclude_files/) page on YunoHost documentation"
+    help.fr = "Voir la page [Inclure/exclure des fichiers](https://doc.yunohost.org/fr/admin/backups/include_exclude_files/) de la documentation YunoHost"
+    type = "boolean"
+    default = true
+
+    [install.apps]
+    ask.en = "Which apps should Restic backup ?"
+    ask.fr = "Quelles applications doivent être sauvegardées par Restic ?"
+    help.en = "App list separated by spaces. You can write 'all' to select all apps, including those installed after this Restic app. You can also select all apps except some by writing 'exclude:' followed by a space-separated list of apps."
+    help.fr = "Liste d'applications séparées par des espaces. Vous pouvez écrire 'all' pour sélectionner toutes les apps, y compris celles installées après cette application Restic. Vous pouvez aussi sélectionner toutes les apps sauf certaines en écrivant 'exclude:' suivi d'une liste d'applications séparées par des espaces."
+    type = "string"
+    default = "all"
+
+    [install.on_calendar]
+    ask.en = "When and at which frequency should the backups be performed?"
+    ask.fr = "Quand et à quelle fréquence les sauvegardes doivent-elles être effectuées ?"
+    type = "string"
+    help.en = "For example: `Monthly`, `Weekly`, `Daily` (=every day at midnight), `Hourly`, `Sat *-*-1..7 18:00:00` (=the first saturday of every month at 18:00), `4:00` (=every day at 4 AM), `5,17:00` (=every day at 5 AM and 5 PM). See the [systemd OnCalendar format for full syntax doc](https://wiki.archlinux.org/index.php/Systemd/Timers#Realtime_timer)"
+    help.fr = "Par exemple : `Monthly`, `Weekly`, `Daily` (= tous les jours à minuit), `Hourly`, `Sat *-*-1..7 18:00:00` (= le premier samedi de chaque mois à 18h00), `4:00` (= tous les jours à 4h du matin), `5,17:00` (= tous les jours à 5h et 17h). Pour la syntaxe complète, consultez la [documentation du format OnCalendar de systemd](https://wiki.archlinux.org/index.php/Systemd/Timers#Realtime_timer)."
+    default = "Daily"
+
+[resources]
+    [resources.sources.main]
+    amd64.url = "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2"
+    amd64.sha256 = "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7"
+    i386.url = "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_386.bz2"
+    i386.sha256 = "a23e8de316f2aa8ab2fcface8128d56c2afd24682dafb213484f87d441a28634"
+    arm64.url = "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_arm64.bz2"
+    arm64.sha256 = "1188daded239bccb5952a01d2ad33e77a0d3dc34f9d9fc1e7fdda618d44938ef"
+    armhf.url = "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_arm.bz2"
+    armhf.sha256 = "34fcedbb2493ade701e166af0cef5ea3d3f5aad1b0c268c7105e1ec511b7d7e1"
+
+    autoupdate.strategy = "latest_github_release"
+    autoupdate.asset.amd64 = ".*linux_amd64.bz2"
+    autoupdate.asset.i386 = ".*linux_386.bz2"
+    autoupdate.asset.arm64 = ".*linux_arm64.bz2"
+    autoupdate.asset.armhf = ".*linux_arm.bz2"
+
+    in_subdir = false
+    rename = "restic.bz2"
+
+    [resources.system_user]
+
+    [resources.install_dir]
+
+    [resources.permissions]

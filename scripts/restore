@@ -1,53 +1,57 @@
 #!/bin/bash
 
-#=================================================
-# GENERIC START
-#=================================================
-# IMPORT GENERIC HELPERS
-#=================================================
-
 source ../settings/scripts/_common.sh
 source /usr/share/yunohost/helpers
 
 #=================================================
-# MANAGE SCRIPT FAILURE
+# RESTORE THE APP MAIN DIR
 #=================================================
+ynh_script_progression "Restoring the app main directory..."
 
-# Exit if an error occurs during the execution of the script
-ynh_abort_if_errors
+ynh_restore "$install_dir"
 
-#=================================================
-# LOAD SETTINGS
-#=================================================
-
-export app=$YNH_APP_INSTANCE_NAME
-
-export server=$(ynh_app_setting_get $app server)
-
-export final_path="/opt/yunohost/${app}"
-
-#=================================================
-# INSTALL RESTIC
-#=================================================
-install_restic
+_gen_and_save_public_key
 
 #=================================================
 # ACTIVATE BACKUP METHODS
 #=================================================
+ynh_script_progression "Setting up backup method..."
+
+mkdir -p /etc/yunohost/hooks.d/backup
 mkdir -p /etc/yunohost/hooks.d/backup_method
 mkdir -p /usr/share/yunohost/backup_method
 
-#=================================================
-# RESTORE FILES
-#=================================================
-ynh_restore
+ynh_restore "/etc/yunohost/hooks.d/backup_method/05-${app}_app"
+chmod go=--- "/etc/yunohost/hooks.d/backup_method/05-${app}_app"
 
 #=================================================
-# ENABLE TIMER
+# RESTORE SYSTEM CONFIGURATIONS
 #=================================================
-systemctl enable --quiet ${app}.timer
-systemctl enable --quiet ${app}_check.timer
-systemctl enable --quiet ${app}_check_read_data.timer
-systemctl start ${app}.timer
-systemctl start ${app}_check.timer
-systemctl start ${app}_check_read_data.timer
+ynh_script_progression "Restoring system configurations related to $app..."
+
+ynh_restore "/etc/sudoers.d/$app"
+chown root:root "/etc/sudoers.d/$app"
+
+ynh_restore "/root/.ssh/id_${app}_ed25519"
+ynh_restore "/root/.ssh/id_${app}_ed25519.pub"
+
+for suffix in "${systemd_services_suffixes[@]}"; do
+    ynh_restore "/etc/systemd/system/$app$suffix.timer"
+    ynh_restore "/etc/systemd/system/$app$suffix.service"
+	systemctl enable --quiet "$app$suffix.timer"
+	ynh_systemctl --service="$app$suffix.timer" --action="start"
+
+    yunohost service add "$app$suffix" --description="Restic backup program ($app$suffix)" \
+        --test_status="systemctl show $app$suffix.service  -p ActiveState --value | grep -v failed"
+done
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+
+ynh_script_progression "Restoration completed for $app"
+
+# When running in CI
+# if [ "${PACKAGE_CHECK_EXEC:-0}" -eq 1 ]; then
+#     ynh_systemctl --service="$app" --action="start"
+# fi
